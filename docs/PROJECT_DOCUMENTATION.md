@@ -44,7 +44,11 @@ guaranteed.
 | [`requirements.txt`](../requirements.txt) | Python package requirements. |
 
 Generated data, embeddings, checkpoints, and experimental results are stored
-outside `src/`:
+outside `src/`. This public repository includes the trained checkpoints and
+measured result exports. Raw and processed dataset contents and cached feature
+tensors are excluded: dataset redistribution is governed by the original
+sources' terms, and the feature cache includes a file above GitHub's standard
+100 MB per-file limit.
 
 | Directory | Contents |
 |---|---|

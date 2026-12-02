@@ -1,56 +1,99 @@
 # IndicSent-M
 
-[Detailed project documentation](docs/PROJECT_DOCUMENTATION.md)
+### Multimodal sentiment analysis for Hinglish and Bengali memes
 
-Research pipeline for three-class sentiment analysis of Hinglish and Bengali
-memes. The code reports measured outcomes; it does not create labels to meet a
-target score or tune on the held-out test partition.
+IndicSent-M is a research pipeline for three-class meme sentiment
+classification. It combines text and visual representations, compares
+unimodal and multimodal models, and includes data validation, evaluation,
+explainability, and research deliverables.
 
-## Current data status
+> **Research note:** Reported results are measured on a random split of the
+> available labeled data. This is not the official Memotion shared-task test
+> evaluation and does not establish cross-dataset generalization.
 
-The public code repositories and dataset archives are under `raw_datasets/`.
-The user supplied the authorized Memotion 3 Shared Task password; it is not
-stored in the repository. The encrypted archive was validated and its labeled
-training CSV was extracted locally. Preparation currently retains 6,959
-Memotion 3 pairs and 4,363 MemoSen pairs (11,322 total) after excluding 45
-invalid rows and five duplicate images. The combined Track A split contains
-7,925 train, 1,698 validation, and 1,699 test rows. Memotion's five sentiment
-labels are mapped transparently (`very_positive` to `positive` and
-`very_negative` to `negative`), and its humour, sarcasm, offensiveness, and
-motivation annotations are retained as auxiliary metadata rather than used as
-sentiment targets. Track B is unavailable because independent aligned labels
-were not supplied.
+## Research snapshot
 
-The available Memotion annotations cover the labeled training set only. The
-combined random split is not the official Memotion shared-task test evaluation
-and does not establish cross-dataset generalization.
+The current Track A run contains **11,322 validated examples**: 6,959 from
+Memotion 3.0 (Hinglish) and 4,363 from MemoSen (Bengali). The stratified split
+contains 7,925 training, 1,698 validation, and 1,699 test examples.
+Memotion's five sentiment labels are transparently mapped to three classes;
+its humour, sarcasm, offensiveness, and motivation labels are retained as
+auxiliary metadata, not sentiment targets.
 
-The two dataset descriptions also state different MemoSen counts (4,368 in the
-repository README and 4,417 in the cited paper abstract). The run must report
-the number of valid pairs actually loaded rather than assume either count.
+| Model | Test macro-F1 |
+|---|---:|
+| Text-only | 0.4653 |
+| Image-only | 0.4926 |
+| CrossSE multimodal | **0.5490** |
+| GMU multimodal | 0.5105 |
+| Validation-calibrated ensemble | 0.5243 |
+
+These are observed results, not guaranteed performance targets. Calibration
+uses validation data only; the held-out test set was not used for model
+selection.
+
+### Evaluation figures
+
+| Model comparison | Confusion matrices | Explainability examples |
+|---|---|---|
+| ![Model comparison](results/figures/fig1_model_comparison.png) | ![Confusion matrices](results/figures/fig2_confusion_matrices.png) | ![Explainability examples](results/figures/fig3_xai_case_studies.png) |
+
+Full metrics, evaluation protocol, and exports are in [`results/`](results/).
+
+## Repository contents
+
+- [`src/`](src/) — acquisition, data preparation, feature extraction, model
+  training, explainability, and deliverable-generation scripts.
+- [`tests/`](tests/) — focused pipeline tests.
+- [`docs/PROJECT_DOCUMENTATION.md`](docs/PROJECT_DOCUMENTATION.md) — setup,
+  methodology, and implementation details.
+- [`docs/RESEARCH_PAPER_READINESS.md`](docs/RESEARCH_PAPER_READINESS.md) —
+  research reporting and validation checklist.
+- [`checkpoints/`](checkpoints/) — trained model and feature-transform
+  checkpoints.
+- [`results/`](results/) — measured metrics, predictions, comparison workbook,
+  and figures.
+- [`paper/`](paper/) and [`slides/`](slides/) — research paper draft and
+  presentation.
+
+Raw and processed dataset files, as well as cached feature tensors, are not
+included. Dataset access and redistribution are governed by their respective
+owners' terms; obtain the data from the original sources and place authorized
+copies under `raw_datasets/` or `DATASET/`. The feature cache also contains a
+file larger than GitHub's standard 100 MB per-file limit.
+
+## Data sources and attribution
+
+- **Memotion 3.0:** Hinglish meme sentiment annotations from the De-Factify 2
+  workshop. See the [dataset project](https://aiisc.ai/defactify2/) and its
+  distribution terms.
+- **MemoSen:** Bengali meme sentiment dataset. See the [LREC 2022
+  paper](https://aclanthology.org/2022.lrec-1.165/) and the
+  [dataset source](https://github.com/eftekhar-hossain/MemoSen).
+
+Dataset descriptions report different MemoSen counts (4,368 in its repository
+README and 4,417 in the paper abstract). This project reports the number of
+valid pairs actually loaded rather than assuming either published count.
+Please cite the original dataset publications when using their data.
 
 ## Environment
 
-The selected runtime is the existing system Python with CUDA 13.0. All listed
-packages have been installed in its user site. The project `.venv` remains
-untouched and CPU-only; CUDA 12.1/12.4 wheels were not compatible with its
-Python 3.14 environment, so the working CUDA 13.0 build was retained.
+The verified run used Python 3.14, CUDA-enabled PyTorch 2.14.1+cu130, and an
+NVIDIA RTX 3050 Laptop GPU with 6 GB VRAM. Check your environment with:
 
 ```powershell
 python src\verify_environment.py --require-cuda
 ```
 
-In this workspace, the global Python is Python 3.14 with CUDA-enabled PyTorch
-2.14.1+cu130 and sees an RTX 3050 Laptop GPU with 6 GB VRAM. Vision and audio
-extensions are installed from the matching CUDA 13.0 index.
+Install the requirements in a compatible Python environment and select a
+PyTorch build appropriate for your Python and CUDA versions. See
+[`requirements.txt`](requirements.txt) and the detailed
+[environment notes](docs/PROJECT_DOCUMENTATION.md#3-environment).
 
-## Data preparation and run
+## Reproduce the pipeline
 
-Place the authorized Memotion annotations and corresponding images under
-`raw_datasets/` or `DATASET/`. MemoSen's workbook is ingested directly. Tables
-need recognizable text, image, and three-class sentiment columns. The
-preparation step normalizes OCR text, validates images, removes exact image
-duplicates, and creates stratified 70/15/15 partitions.
+First obtain dataset files you are authorized to use. Then run from the
+repository root:
 
 ```powershell
 python src\acquire_datasets.py
@@ -61,26 +104,28 @@ python src\xai_explain.py --track track_a
 python src\generate_deliverables.py
 ```
 
-For an owner-authorized encrypted annotation archive, pass its local path; the
-password is requested with a hidden prompt and is not saved:
+For an owner-authorized encrypted annotation archive, provide its local path.
+The password is requested through a hidden prompt and is not saved:
 
 ```powershell
 python src\acquire_datasets.py --memotion-annotation-archive path\to\annotations.zip
 ```
 
-Track B is not an automatic polarity rewrite. Supply an existing independently
-annotated sentiment field with `--track-b-label-column COLUMN_NAME`; otherwise
-the code omits Track B. All calibration is confined to validation data. No
-minimum accuracy is guaranteed. The feature extractor processes one backbone
-at a time and defaults to small batches to limit per-process VRAM use. ViT
-features use the pretrained CLS token rather than the checkpoint's newly
-initialized pooler. To selectively refresh one backbone in an existing cache,
-pass its key with `--backbones` (for example,
-`python src\extract_features.py --tracks track_a --backbones vit`); cache row
-IDs are checked before a partial update is accepted.
+Track B requires an independently annotated sentiment field; it is not
+produced by rewriting Track A labels. Supply one with
+`--track-b-label-column COLUMN_NAME`, or the pipeline omits Track B. Feature
+extraction processes one backbone at a time and uses small batches to limit
+GPU memory use.
 
-Experiment outputs, generated papers, and model checkpoints are created only
-after valid data and successful training are available. The project does not
-commit raw datasets, cached embeddings, trained checkpoints, or fabricated
-metrics. The deliverable generator refuses to label MemoSen-only results as a
-combined Pan-Indic study.
+## Research limitations
+
+- Memotion annotations cover its labeled training data; the combined random
+  split is not the official shared-task evaluation.
+- The results do not demonstrate cross-dataset generalization.
+- Track B is unavailable without independently aligned labels.
+- No minimum accuracy or macro-F1 is guaranteed.
+- The reported MemoSen count is the valid count in this run, not a resolution
+  of differing counts in the source descriptions.
+
+For implementation details, assumptions, and the complete evaluation
+protocol, see the [project documentation](docs/PROJECT_DOCUMENTATION.md).

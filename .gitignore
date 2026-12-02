@@ -2,7 +2,5 @@
 raw_datasets/
 data/processed/
 cache/
-checkpoints/
-results/
 __pycache__/
 *.py[cod]
